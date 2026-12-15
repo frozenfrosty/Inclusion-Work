@@ -1,0 +1,243 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidContract(c) {
+      return c is map
+        && c.keys().hasAll(['role', 'accommodation', 'teamPreference', 'inclusionPledge'])
+        && c.keys().hasOnly(['role', 'accommodation', 'teamPreference', 'inclusionPledge'])
+        && c.role in ['Site Crew', 'Crew Lead', 'Safety Partner']
+        && c.accommodation in ['Accessible Ramps', 'Visual Briefings', 'Buddy Mentorship']
+        && c.teamPreference in ['Mixed-Skill Crew', 'Standard Squad']
+        && c.inclusionPledge is bool;
+    }
+
+    function isValidMeters(m) {
+      return m is map
+        && m.keys().hasAll(['inclusion', 'trust', 'completion'])
+        && m.keys().hasOnly(['inclusion', 'trust', 'completion'])
+        && m.inclusion is number && m.inclusion >= 0 && m.inclusion <= 100
+        && m.trust is number && m.trust >= 0 && m.trust <= 100
+        && m.completion is number && m.completion >= 0 && m.completion <= 100;
+    }
+
+    function isValidSiteVisuals(v) {
+      return v is map
+        && v.keys().hasAll([
+          'rampInstalled',
+          'briefingBoardInstalled',
+          'mentorActive',
+          'safetyRailsInstalled',
+          'activeWorkers',
+          'crewMood',
+          'lastDeltaFlash'
+        ])
+        && v.keys().hasOnly([
+          'rampInstalled',
+          'briefingBoardInstalled',
+          'mentorActive',
+          'safetyRailsInstalled',
+          'activeWorkers',
+          'crewMood',
+          'lastDeltaFlash'
+        ])
+        && v.rampInstalled is bool
+        && v.briefingBoardInstalled is bool
+        && v.mentorActive is bool
+        && v.safetyRailsInstalled is bool
+        && v.activeWorkers is int && v.activeWorkers >= 1 && v.activeWorkers <= 4
+        && v.crewMood in ['celebrate', 'steady', 'walkout']
+        && v.lastDeltaFlash is int && v.lastDeltaFlash >= 0 && v.lastDeltaFlash <= 1000;
+    }
+
+    function isValidRoom(data) {
+      return data.keys().hasAll([
+          'roomCode',
+          'hostId',
+          'phase',
+          'worldStage',
+          'stepIndex',
+          'memberIds',
+          'contract',
+          'meters',
+          'siteVisuals',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'roomCode',
+          'hostId',
+          'phase',
+          'worldStage',
+          'stepIndex',
+          'memberIds',
+          'contract',
+          'meters',
+          'siteVisuals',
+          'lastReaction',
+          'lastChoiceTag',
+          'endingId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.roomCode is string
+        && data.roomCode.size() >= 4 && data.roomCode.size() <= 12
+        && data.roomCode.matches('^[A-Z0-9\\-]+$')
+        && data.hostId is string && data.hostId.size() >= 1 && data.hostId.size() <= 128
+        && data.phase in ['playing', 'gameover']
+        && data.worldStage in ['prep', 'contract_open', 'generator', 'scenario']
+        && data.stepIndex is int && data.stepIndex >= 0 && data.stepIndex <= 4
+        && data.memberIds is list
+        && data.memberIds.size() >= 1 && data.memberIds.size() <= 4
+        && data.memberIds[0] is string
+        && isValidContract(data.contract)
+        && isValidMeters(data.meters)
+        && isValidSiteVisuals(data.siteVisuals)
+        && (!('lastReaction' in data) || data.lastReaction == null || (data.lastReaction is string && data.lastReaction.size() <= 240))
+        && (!('lastChoiceTag' in data) || data.lastChoiceTag == null || data.lastChoiceTag in ['A', 'B', 'C'])
+        && (!('endingId' in data) || data.endingId == null || data.endingId in ['champion', 'progress', 'turnover']);
+    }
+
+    function isValidHex(c) {
+      return c is string && c.size() == 7 && c.matches('^#[0-9A-Fa-f]{6}$');
+    }
+
+    function isValidAppearance(a) {
+      return a is map
+        && a.keys().hasAll(['helmetColor', 'vestColor', 'skinColor', 'gear'])
+        && a.keys().hasOnly(['helmetColor', 'vestColor', 'skinColor', 'gear'])
+        && isValidHex(a.helmetColor)
+        && isValidHex(a.vestColor)
+        && isValidHex(a.skinColor)
+        && a.gear in ['none', 'glasses', 'earmuffs', 'toolbelt'];
+    }
+
+    function isValidRoomPlayer(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'crewRoleId', 'x', 'z', 'yaw', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'crewRoleId', 'appearance', 'x', 'z', 'yaw', 'selectedVote', 'updatedAt'])
+        && data.uid is string && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40
+        && data.crewRoleId in ['maya', 'devon', 'tariq', 'elena']
+        && (!('appearance' in data) || isValidAppearance(data.appearance))
+        && data.x is number && data.x >= -26 && data.x <= 26
+        && data.z is number && data.z >= -26 && data.z <= 26
+        && data.yaw is number && data.yaw >= -10 && data.yaw <= 10
+        && (!('selectedVote' in data) || data.selectedVote == null || data.selectedVote in ['A', 'B', 'C'])
+        && data.updatedAt == request.time;
+    }
+
+    function isRoomMember(roomId) {
+      return request.auth.uid in get(/databases/$(database)/documents/rooms/$(roomId)).data.memberIds;
+    }
+
+    match /rooms/{roomId} {
+      allow get: if isSignedIn() && isValidId(roomId);
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberIds;
+
+      allow create: if isSignedIn()
+        && isValidId(roomId)
+        && isValidRoom(incoming())
+        && incoming().hostId == request.auth.uid
+        && incoming().memberIds.size() == 1
+        && incoming().memberIds[0] == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(roomId)
+        && isValidRoom(incoming())
+        && incoming().roomCode == existing().roomCode
+        && incoming().hostId == existing().hostId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Player joins room (adds only self to memberIds, max 4)
+          (
+            !(request.auth.uid in existing().memberIds)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['memberIds', 'updatedAt'])
+            && incoming().memberIds.size() == existing().memberIds.size() + 1
+            && incoming().memberIds.hasAll(existing().memberIds)
+            && request.auth.uid in incoming().memberIds
+          )
+          ||
+          // Action 2: Joined member updates shared gameplay / story state (locked once gameover unless restarting)
+          (
+            request.auth.uid in existing().memberIds
+            && (existing().phase != 'gameover' || incoming().phase == 'playing')
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'phase',
+              'worldStage',
+              'stepIndex',
+              'contract',
+              'meters',
+              'siteVisuals',
+              'lastReaction',
+              'lastChoiceTag',
+              'endingId',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isSignedIn()
+        && isValidId(roomId)
+        && existing().hostId == request.auth.uid;
+
+      match /players/{playerId} {
+        allow get: if isSignedIn() && isValidId(roomId) && isValidId(playerId) && isRoomMember(roomId);
+        allow list: if isSignedIn() && isRoomMember(roomId);
+
+        allow create: if isSignedIn()
+          && isValidId(roomId)
+          && isValidId(playerId)
+          && playerId == request.auth.uid
+          && isValidRoomPlayer(incoming())
+          && exists(/databases/$(database)/documents/rooms/$(roomId))
+          && isRoomMember(roomId);
+
+        allow update: if isSignedIn()
+          && isValidId(roomId)
+          && isValidId(playerId)
+          && playerId == request.auth.uid
+          && isValidRoomPlayer(incoming())
+          && incoming().uid == existing().uid
+          && isRoomMember(roomId)
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'crewRoleId',
+            'appearance',
+            'x',
+            'z',
+            'yaw',
+            'selectedVote',
+            'updatedAt'
+          ]);
+
+        allow delete: if isSignedIn()
+          && isValidId(roomId)
+          && isValidId(playerId)
+          && playerId == request.auth.uid;
+      }
+    }
+  }
+}

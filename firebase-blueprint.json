@@ -1,0 +1,153 @@
+{
+  "entities": {
+    "Room": {
+      "title": "Multiplayer Construction Room",
+      "description": "Shared state for a 1-4 player online construction inclusion session.",
+      "type": "object",
+      "properties": {
+        "roomCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 12,
+          "pattern": "^[A-Z0-9\\-]+$",
+          "description": "Shareable uppercase room identifier."
+        },
+        "hostId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID of the player who created the room."
+        },
+        "phase": {
+          "type": "string",
+          "enum": ["playing", "gameover"],
+          "description": "Overall session phase."
+        },
+        "worldStage": {
+          "type": "string",
+          "enum": ["prep", "contract_open", "generator", "scenario"],
+          "description": "Current 3D world stage."
+        },
+        "stepIndex": {
+          "type": "number",
+          "description": "Current dilemma step index (0-3)."
+        },
+        "memberIds": {
+          "type": "array",
+          "description": "Bounded list (max 4) of joined player UIDs."
+        },
+        "contract": {
+          "type": "object",
+          "description": "Signed job contract options."
+        },
+        "meters": {
+          "type": "object",
+          "description": "Team inclusion, site trust, and project completion meters."
+        },
+        "siteVisuals": {
+          "type": "object",
+          "description": "Unlocked 3D construction site upgrades and crew mood."
+        },
+        "lastReaction": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Most recent crew reaction line."
+        },
+        "lastChoiceTag": {
+          "type": "string",
+          "enum": ["A", "B", "C"],
+          "description": "Tag of most recent team choice."
+        },
+        "endingId": {
+          "type": "string",
+          "enum": ["champion", "progress", "turnover"],
+          "description": "Resolved branching ending."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "roomCode",
+        "hostId",
+        "phase",
+        "worldStage",
+        "stepIndex",
+        "memberIds",
+        "contract",
+        "meters",
+        "siteVisuals",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RoomPlayer": {
+      "title": "Room Player State",
+      "description": "Live position, selected crew character, and scenario vote for a connected teammate.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase Auth UID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Public display name without PII."
+        },
+        "crewRoleId": {
+          "type": "string",
+          "enum": ["maya", "devon", "tariq", "elena"],
+          "description": "Assigned crew character identity."
+        },
+        "appearance": {
+          "type": "object",
+          "description": "Customized hardhat, vest, skin tone, and jobsite gear."
+        },
+        "x": {
+          "type": "number",
+          "description": "World X coordinate."
+        },
+        "z": {
+          "type": "number",
+          "description": "World Z coordinate."
+        },
+        "yaw": {
+          "type": "number",
+          "description": "Facing yaw in radians."
+        },
+        "selectedVote": {
+          "type": "string",
+          "enum": ["A", "B", "C"],
+          "description": "Committed scenario zone vote."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last player update."
+        }
+      },
+      "required": ["uid", "displayName", "crewRoleId", "x", "z", "yaw", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/Room" },
+      "description": "Authoritative multiplayer room state."
+    },
+    "/rooms/{roomId}/players/{playerId}": {
+      "schema": { "$ref": "#/entities/RoomPlayer" },
+      "description": "Per-player live 3D transform, crew character, and scenario vote."
+    }
+  }
+}

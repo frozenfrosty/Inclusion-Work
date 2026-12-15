@@ -1,0 +1,8 @@
+{
+  "name": "Remix Inclusion at Work",
+  "description": "An interactive 3D cel-shaded construction workplace inclusion scenario game.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
