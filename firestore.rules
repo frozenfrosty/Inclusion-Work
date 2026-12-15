@@ -90,6 +90,7 @@ service cloud.firestore {
           'phase',
           'worldStage',
           'stepIndex',
+          'voteRound',
           'memberIds',
           'contract',
           'meters',
@@ -107,6 +108,7 @@ service cloud.firestore {
         && data.phase in ['playing', 'gameover']
         && data.worldStage in ['prep', 'contract_open', 'generator', 'scenario']
         && data.stepIndex is int && data.stepIndex >= 0 && data.stepIndex <= 4
+        && (!('voteRound' in data) || (data.voteRound is int && data.voteRound >= 0))
         && data.memberIds is list
         && data.memberIds.size() >= 1 && data.memberIds.size() <= 4
         && data.memberIds[0] is string
@@ -125,7 +127,8 @@ service cloud.firestore {
     function isValidAppearance(a) {
       return a is map
         && a.keys().hasAll(['helmetColor', 'vestColor', 'skinColor', 'gear'])
-        && a.keys().hasOnly(['helmetColor', 'vestColor', 'skinColor', 'gear'])
+        && a.keys().hasOnly(['gender', 'helmetColor', 'vestColor', 'skinColor', 'gear'])
+        && (!('gender' in a) || a.gender in ['male', 'female'])
         && isValidHex(a.helmetColor)
         && isValidHex(a.vestColor)
         && isValidHex(a.skinColor)
@@ -134,7 +137,7 @@ service cloud.firestore {
 
     function isValidRoomPlayer(data) {
       return data.keys().hasAll(['uid', 'displayName', 'crewRoleId', 'x', 'z', 'yaw', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'displayName', 'crewRoleId', 'appearance', 'x', 'z', 'yaw', 'selectedVote', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'crewRoleId', 'appearance', 'x', 'z', 'yaw', 'selectedVote', 'voteStepIndex', 'voteRound', 'updatedAt'])
         && data.uid is string && data.uid == request.auth.uid
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40
         && data.crewRoleId in ['maya', 'devon', 'tariq', 'elena']
@@ -143,6 +146,8 @@ service cloud.firestore {
         && data.z is number && data.z >= -26 && data.z <= 26
         && data.yaw is number && data.yaw >= -10 && data.yaw <= 10
         && (!('selectedVote' in data) || data.selectedVote == null || data.selectedVote in ['A', 'B', 'C'])
+        && (!('voteStepIndex' in data) || data.voteStepIndex == null || (data.voteStepIndex is int && data.voteStepIndex >= 0 && data.voteStepIndex <= 4))
+        && (!('voteRound' in data) || data.voteRound == null || (data.voteRound is int && data.voteRound >= 0))
         && data.updatedAt == request.time;
     }
 
@@ -188,6 +193,7 @@ service cloud.firestore {
               'phase',
               'worldStage',
               'stepIndex',
+              'voteRound',
               'contract',
               'meters',
               'siteVisuals',
@@ -230,6 +236,8 @@ service cloud.firestore {
             'z',
             'yaw',
             'selectedVote',
+            'voteStepIndex',
+            'voteRound',
             'updatedAt'
           ]);
 

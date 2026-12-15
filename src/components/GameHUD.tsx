@@ -26,6 +26,7 @@ import { UI_COPY } from '../game/i18n';
 import type { InteractiveZone } from '../game/thirdPerson';
 import type {
   AccommodationType,
+  CharacterGender,
   CrewIdentity,
   CrewRoleId,
   GameState,
@@ -46,6 +47,7 @@ interface GameHUDProps {
   user: User | null;
   roomCode: string | null;
   hostId: string | null;
+  voteRound: number;
   roomPlayers: RoomPlayer[];
   joinCodeInput: string;
   authBusy: boolean;
@@ -201,6 +203,7 @@ export function GameHUD({
   user,
   roomCode,
   hostId,
+  voteRound,
   roomPlayers,
   joinCodeInput,
   authBusy,
@@ -234,7 +237,7 @@ export function GameHUD({
   const isHost = Boolean(user && hostId && user.uid === hostId);
   const myPlayer = user ? roomPlayers.find((p) => p.uid === user.uid) : undefined;
   const voteSummary = isMultiplayer
-    ? resolveTeamVotes(roomPlayers, hostId ?? undefined)
+    ? resolveTeamVotes(roomPlayers, state.stepIndex, voteRound, hostId ?? undefined)
     : { votedCount: 0, totalCount: 0, allVoted: false, winningChoice: null };
 
   const step = state.steps[state.stepIndex];
@@ -674,6 +677,31 @@ export function GameHUD({
               <WorkerPreview3D identity={state.identity} hintText={t.dragRotateHint} />
 
               <div className="space-y-3.5">
+                <div>
+                  <div className="text-sm font-bold text-slate-800 mb-1.5">
+                    {t.characterGenderLabel}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(['male', 'female'] as CharacterGender[]).map((gender) => {
+                      const active = state.identity.gender === gender;
+                      return (
+                        <button
+                          key={gender}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => onUpdateCustomization({ gender })}
+                          className={`px-2.5 py-2 text-sm font-semibold rounded-sm border-2 cursor-pointer transition-transform duration-150 hover:-translate-y-0.5 ${
+                            active
+                              ? 'bg-amber-400 text-slate-950 border-slate-900 font-bold'
+                              : 'bg-white text-slate-800 border-slate-900/25 hover:border-slate-900'
+                          }`}
+                        >
+                          {t.characterGenders[gender]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
                     <div className="text-sm font-bold text-slate-800 mb-1.5">{t.hardhatLabel}</div>

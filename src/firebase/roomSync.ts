@@ -10,7 +10,6 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
-  writeBatch,
 } from 'firebase/firestore';
 import {
   clampMeter,
@@ -72,6 +71,7 @@ export async function createMultiplayerRoom(
       phase: 'playing',
       worldStage: 'prep',
       stepIndex: 0,
+      voteRound: 0,
       memberIds: [uid],
       contract: { ...DEFAULT_CONTRACT },
       meters: initialMeters,
@@ -96,6 +96,8 @@ export async function createMultiplayerRoom(
       z: spawn.z,
       yaw: spawn.yaw,
       selectedVote: null,
+      voteStepIndex: null,
+      voteRound: null,
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
@@ -173,6 +175,8 @@ export async function joinMultiplayerRoom(
       z: spawn.z,
       yaw: spawn.yaw,
       selectedVote: null,
+      voteStepIndex: null,
+      voteRound: null,
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
@@ -243,7 +247,6 @@ export async function syncPlayerTransform(
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
 }
-
 export async function syncPlayerRole(
   roomCode: string,
   uid: string,
@@ -281,21 +284,21 @@ export async function syncPlayerAppearance(
 export async function syncPlayerVote(
   roomCode: string,
   uid: string,
-  selectedVote: ChoiceTag | null
+  selectedVote: ChoiceTag,
+  stepIndex: number,
+  voteRound: number
 ): Promise<void> {
   const path = `rooms/${roomCode}/players/${uid}`;
   try {
     await updateDoc(doc(db, 'rooms', roomCode, 'players', uid), {
       selectedVote,
+      voteStepIndex: stepIndex,
+      voteRound,
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
-}
-
-export async function clearPlayerVote(roomCode: string, uid: string): Promise<void> {
-  await syncPlayerVote(roomCode, uid, null);
 }
 
 export async function updateSharedRoomState(
@@ -306,6 +309,7 @@ export async function updateSharedRoomState(
       | 'phase'
       | 'worldStage'
       | 'stepIndex'
+      | 'voteRound'
       | 'contract'
       | 'meters'
       | 'siteVisuals'
@@ -323,6 +327,9 @@ export async function updateSharedRoomState(
   if (patch.worldStage !== undefined) sanitized.worldStage = patch.worldStage;
   if (patch.stepIndex !== undefined) {
     sanitized.stepIndex = Math.max(0, Math.min(4, Math.round(patch.stepIndex)));
+  }
+  if (patch.voteRound !== undefined) {
+    sanitized.voteRound = Math.max(0, Math.round(patch.voteRound));
   }
   if (patch.contract !== undefined) sanitized.contract = patch.contract;
   if (patch.meters !== undefined) {
@@ -345,23 +352,5 @@ export async function updateSharedRoomState(
     await updateDoc(doc(db, 'rooms', roomCode), sanitized);
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
-  }
-}
-
-export async function batchResetPlayersForNewRound(
-  roomCode: string,
-  uids: string[]
-): Promise<void> {
-  try {
-    const batch = writeBatch(db);
-    uids.forEach((uid) => {
-      batch.update(doc(db, 'rooms', roomCode, 'players', uid), {
-        selectedVote: null,
-        updatedAt: serverTimestamp(),
-      });
-    });
-    await batch.commit();
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, `rooms/${roomCode}/players`);
   }
 }

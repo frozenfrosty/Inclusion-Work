@@ -7,7 +7,7 @@ import {
   createToonMaterial,
   getToonGradientMap,
 } from './celMaterials';
-import type { CrewIdentity, WorkerGear } from '../game/types';
+import type { CharacterGender, CrewIdentity, WorkerGear } from '../game/types';
 
 export interface WorkerRig {
   group: THREE.Group;
@@ -22,6 +22,8 @@ export interface WorkerRig {
   glassesGroup: THREE.Group;
   earmuffsGroup: THREE.Group;
   toolbeltGroup: THREE.Group;
+  maleHairGroup: THREE.Group;
+  femaleHairGroup: THREE.Group;
   basePos: THREE.Vector3;
   baseRotY: number;
 }
@@ -30,6 +32,14 @@ export function setWorkerRigGear(rig: WorkerRig, gear: WorkerGear | undefined) {
   rig.glassesGroup.visible = gear === 'glasses';
   rig.earmuffsGroup.visible = gear === 'earmuffs';
   rig.toolbeltGroup.visible = gear === 'toolbelt';
+}
+
+export function setWorkerRigGender(
+  rig: Pick<WorkerRig, 'maleHairGroup' | 'femaleHairGroup'>,
+  gender: CharacterGender
+) {
+  rig.maleHairGroup.visible = gender === 'male';
+  rig.femaleHairGroup.visible = gender === 'female';
 }
 
 const sharedStudGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.065, 12);
@@ -305,6 +315,37 @@ export function createWorkerModel(identity: CrewIdentity, hasClipboard = false):
   addCelOutline(headMesh, 1.045);
   headGroup.add(headMesh);
 
+  const hairMat = createToonMaterial(0x3f2a20);
+  const maleHairGroup = new THREE.Group();
+  const maleHairCap = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 10), hairMat);
+  maleHairCap.scale.set(1, 0.5, 0.6);
+  maleHairCap.position.set(0, 0.005, -0.07);
+  maleHairGroup.add(maleHairCap);
+  [-1, 1].forEach((side) => {
+    const sideburn = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, 0.07), hairMat);
+    sideburn.position.set(side * 0.18, -0.035, -0.005);
+    maleHairGroup.add(sideburn);
+  });
+  headGroup.add(maleHairGroup);
+
+  const femaleHairGroup = new THREE.Group();
+  const femaleHairCap = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 10), hairMat);
+  femaleHairCap.scale.set(1, 0.55, 0.62);
+  femaleHairCap.position.set(0, 0.005, -0.07);
+  femaleHairGroup.add(femaleHairCap);
+  [-1, 1].forEach((side) => {
+    const lock = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.16, 0.075), hairMat);
+    lock.position.set(side * 0.18, -0.06, -0.005);
+    femaleHairGroup.add(lock);
+  });
+  const ponytail = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.04, 0.03, 0.25, 10),
+    hairMat
+  );
+  ponytail.position.set(0, -0.17, -0.2);
+  femaleHairGroup.add(ponytail);
+  headGroup.add(femaleHairGroup);
+
   // Iconic LEGO Stud on top of head
   const headStud = new THREE.Mesh(
     new THREE.CylinderGeometry(0.095, 0.095, 0.075, 16),
@@ -384,6 +425,7 @@ export function createWorkerModel(identity: CrewIdentity, hasClipboard = false):
   helmetStud.position.set(0, 0.32, 0);
   addCelOutline(helmetStud, 1.05);
   headGroup.add(helmetStud);
+  setWorkerRigGender({ maleHairGroup, femaleHairGroup }, identity.gender);
 
   group.add(headGroup);
 
@@ -400,6 +442,8 @@ export function createWorkerModel(identity: CrewIdentity, hasClipboard = false):
     glassesGroup,
     earmuffsGroup,
     toolbeltGroup,
+    maleHairGroup,
+    femaleHairGroup,
     basePos: new THREE.Vector3(),
     baseRotY: 0,
   };

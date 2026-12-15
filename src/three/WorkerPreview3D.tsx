@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import type { CrewIdentity } from '../game/types';
 import { createToonMaterial } from './celMaterials';
-import { createWorkerModel, setWorkerRigGear } from './models';
+import { createWorkerModel, setWorkerRigGear, setWorkerRigGender } from './models';
 
 interface WorkerPreview3DProps {
   identity: CrewIdentity;
@@ -155,6 +155,7 @@ export function WorkerPreview3D({ identity, hintText }: WorkerPreview3DProps) {
       worker.vestMat.color.set(cur.vestColor);
       worker.skinMat.color.set(cur.skinColor);
       setWorkerRigGear(worker, cur.gear);
+      setWorkerRigGender(worker, cur.gender);
 
       if (!dragging) {
         yaw += dt * 0.65;

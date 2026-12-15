@@ -3,7 +3,6 @@ import { Component, type ReactNode, useCallback, useEffect, useMemo, useRef, use
 import { GameHUD } from './components/GameHUD';
 import { auth, signInWithGoogle, signOutGoogle } from './firebase/client';
 import {
-  batchResetPlayersForNewRound,
   createMultiplayerRoom,
   joinMultiplayerRoom,
   normalizeRoomCode,
@@ -218,6 +217,7 @@ function InclusionGame() {
     const syncedAppearance = myPlayer?.appearance;
     const identity: CrewIdentity = {
       ...baseIdent,
+      gender: syncedAppearance?.gender ?? customIdentity.gender,
       helmetColor: syncedAppearance?.helmetColor ?? customIdentity.helmetColor,
       vestColor: syncedAppearance?.vestColor ?? customIdentity.vestColor,
       skinColor: syncedAppearance?.skinColor ?? customIdentity.skinColor,
@@ -300,6 +300,7 @@ function InclusionGame() {
 
       if (roomCode && user) {
         const appearance: WorkerAppearance = {
+          gender: nextIdent.gender,
           helmetColor: nextIdent.helmetColor,
           vestColor: nextIdent.vestColor,
           skinColor: nextIdent.skinColor,
@@ -318,6 +319,7 @@ function InclusionGame() {
       const nextIdent: CrewIdentity = hasCustomizedRef.current
         ? {
             ...preset,
+            gender: customIdentity.gender,
             helmetColor: customIdentity.helmetColor,
             vestColor: customIdentity.vestColor,
             skinColor: customIdentity.skinColor,
@@ -340,6 +342,7 @@ function InclusionGame() {
 
       if (roomCode && user) {
         const appearance: WorkerAppearance = {
+          gender: nextIdent.gender,
           helmetColor: nextIdent.helmetColor,
           vestColor: nextIdent.vestColor,
           skinColor: nextIdent.skinColor,
@@ -364,17 +367,13 @@ function InclusionGame() {
           lastChoiceTag: next.lastChoiceTag,
           siteVisuals: next.siteVisuals,
         });
-        const uids = roomPlayers.map((p) => p.uid);
-        if (uids.length > 0) {
-          await batchResetPlayersForNewRound(roomCode, uids);
-        }
       } catch (err) {
         setLobbyError(err instanceof Error ? err.message : 'Unable to save team choice.');
       } finally {
         resolvingVoteRef.current = false;
       }
     },
-    [roomCode, roomDoc, effectiveGameState, roomPlayers]
+    [roomCode, roomDoc, effectiveGameState]
   );
 
   // Auto-resolve once all online players in room have voted
@@ -387,7 +386,12 @@ function InclusionGame() {
     ) {
       return;
     }
-    const summary = resolveTeamVotes(roomPlayers, roomDoc.hostId);
+    const summary = resolveTeamVotes(
+      roomPlayers,
+      roomDoc.stepIndex,
+      roomDoc.voteRound ?? 0,
+      roomDoc.hostId
+    );
     const hostPresent = roomPlayers.some((p) => p.uid === roomDoc.hostId);
     const amCoordinator =
       roomDoc.hostId === user.uid || (!hostPresent && roomPlayers[0]?.uid === user.uid);
@@ -473,6 +477,7 @@ function InclusionGame() {
     setRoomBusy(true);
     try {
       const appearance: WorkerAppearance = {
+        gender: customIdentity.gender,
         helmetColor: customIdentity.helmetColor,
         vestColor: customIdentity.vestColor,
         skinColor: customIdentity.skinColor,
@@ -502,6 +507,7 @@ function InclusionGame() {
     setRoomBusy(true);
     try {
       const appearance: WorkerAppearance = {
+        gender: customIdentity.gender,
         helmetColor: customIdentity.helmetColor,
         vestColor: customIdentity.vestColor,
         skinColor: customIdentity.skinColor,
@@ -609,7 +615,12 @@ function InclusionGame() {
 
   const handleLockTeamChoice = useCallback(() => {
     if (!roomCode || !roomDoc) return;
-    const summary = resolveTeamVotes(roomPlayers, roomDoc.hostId);
+    const summary = resolveTeamVotes(
+      roomPlayers,
+      roomDoc.stepIndex,
+      roomDoc.voteRound ?? 0,
+      roomDoc.hostId
+    );
     if (summary.winningChoice) {
       void commitSharedChoice(summary.winningChoice);
     }
@@ -640,7 +651,13 @@ function InclusionGame() {
         void updateSharedRoomState(roomCode, { worldStage: 'scenario' });
       } else if (nearbyZone.choiceTag) {
         gameAudio.playClick();
-        void syncPlayerVote(roomCode, user.uid, nearbyZone.choiceTag);
+        void syncPlayerVote(
+          roomCode,
+          user.uid,
+          nearbyZone.choiceTag,
+          roomDoc.stepIndex,
+          roomDoc.voteRound ?? 0
+        );
       }
       return;
     }
@@ -726,6 +743,7 @@ function InclusionGame() {
         phase: 'playing',
         worldStage: 'prep',
         stepIndex: 0,
+        voteRound: (roomDoc.voteRound ?? 0) + 1,
         contract: { ...DEFAULT_CONTRACT },
         meters: resetMeters,
         siteVisuals: resetVisuals,
@@ -733,10 +751,6 @@ function InclusionGame() {
         lastChoiceTag: null,
         endingId: null,
       });
-      const uids = roomPlayers.map((p) => p.uid);
-      if (uids.length > 0) {
-        void batchResetPlayersForNewRound(roomCode, uids);
-      }
       return;
     }
     setSoloState((prev) => ({
@@ -852,6 +866,7 @@ function InclusionGame() {
         user={user}
         roomCode={roomCode}
         hostId={roomDoc?.hostId ?? null}
+        voteRound={roomDoc?.voteRound ?? 0}
         roomPlayers={roomPlayers}
         joinCodeInput={joinCodeInput}
         authBusy={authBusy}

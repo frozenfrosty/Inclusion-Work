@@ -7,10 +7,12 @@ export type WorldStage = 'prep' | 'locker_open' | 'contract_open' | 'generator' 
 export type BodyState = 'title' | 'playing' | 'paused' | 'gameover';
 
 export type CrewRoleId = 'maya' | 'devon' | 'tariq' | 'elena';
+export type CharacterGender = 'male' | 'female';
 
 export type WorkerGear = 'none' | 'glasses' | 'earmuffs' | 'toolbelt';
 
 export interface WorkerAppearance {
+  gender: CharacterGender;
   helmetColor: string;
   vestColor: string;
   skinColor: string;
@@ -19,6 +21,7 @@ export interface WorkerAppearance {
 
 export interface CrewIdentity {
   id: CrewRoleId;
+  gender: CharacterGender;
   name: string;
   storyTitle: string;
   roleColor: string;
@@ -104,6 +107,8 @@ export interface RoomPlayer {
   z: number;
   yaw: number;
   selectedVote: ChoiceTag | null;
+  voteStepIndex?: number | null;
+  voteRound?: number | null;
 }
 
 export interface RoomDoc {
@@ -113,6 +118,7 @@ export interface RoomDoc {
   worldStage: WorldStage;
   stepIndex: number;
   memberIds: string[];
+  voteRound?: number;
   contract: JobContract;
   meters: SiteMeters;
   siteVisuals: SiteVisualState;

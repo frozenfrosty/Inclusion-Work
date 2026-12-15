@@ -121,18 +121,41 @@ test('pickAvailableCrewRole assigns open roles and resolveTeamVotes resolves maj
 
   const split = resolveTeamVotes(
     [
-      { uid: 'u1', selectedVote: 'A' },
-      { uid: 'u2', selectedVote: 'C' },
+      { uid: 'u1', selectedVote: 'A', voteStepIndex: 1, voteRound: 0 },
+      { uid: 'u2', selectedVote: 'C', voteStepIndex: 1, voteRound: 0 },
     ],
+    1,
+    0,
     'u2'
   );
   assert.equal(split.allVoted, true);
   assert.equal(split.winningChoice, 'C');
 
-  const majority = resolveTeamVotes([
-    { uid: 'u1', selectedVote: 'B' },
-    { uid: 'u2', selectedVote: 'B' },
-    { uid: 'u3', selectedVote: 'A' },
-  ]);
+  const majority = resolveTeamVotes(
+    [
+      { uid: 'u1', selectedVote: 'B', voteStepIndex: 2, voteRound: 0 },
+      { uid: 'u2', selectedVote: 'B', voteStepIndex: 2, voteRound: 0 },
+      { uid: 'u3', selectedVote: 'A', voteStepIndex: 2, voteRound: 0 },
+    ],
+    2,
+    0
+  );
   assert.equal(majority.winningChoice, 'B');
+});
+
+test('resolveTeamVotes ignores votes from previous steps and game rounds', () => {
+  const previousVotes = [
+    { uid: 'u1', selectedVote: 'A' as const, voteStepIndex: 0, voteRound: 0 },
+    { uid: 'u2', selectedVote: 'A' as const, voteStepIndex: 0, voteRound: 0 },
+  ];
+
+  const nextStep = resolveTeamVotes(previousVotes, 1, 0);
+  assert.equal(nextStep.votedCount, 0);
+  assert.equal(nextStep.allVoted, false);
+  assert.equal(nextStep.winningChoice, null);
+
+  const restartedRound = resolveTeamVotes(previousVotes, 0, 1);
+  assert.equal(restartedRound.votedCount, 0);
+  assert.equal(restartedRound.allVoted, false);
+  assert.equal(restartedRound.winningChoice, null);
 });

@@ -23,6 +23,7 @@ import {
   createWorkerModel,
   createZoneBeaconModel,
   setWorkerRigGear,
+  setWorkerRigGender,
   type WorkerRig,
   type ZoneBeacon,
 } from './models';
@@ -640,6 +641,7 @@ export function ConstructionScene({
       playerRig.vestMat.color.set(current.identity.vestColor);
       playerRig.skinMat.color.set(current.identity.skinColor);
       setWorkerRigGear(playerRig, current.identity.gear);
+      setWorkerRigGender(playerRig, current.identity.gender);
       const others = CREW_IDENTITIES.filter((c) => c.id !== current.identity.id);
       for (let t = 0; t < others.length; t++) {
         const rig = teammates[t];
@@ -648,6 +650,7 @@ export function ConstructionScene({
           rig.vestMat.color.set(others[t].vestColor);
           rig.skinMat.color.set(others[t].skinColor);
           setWorkerRigGear(rig, others[t].gear);
+          setWorkerRigGender(rig, others[t].gender);
         }
       }
 
@@ -818,6 +821,7 @@ export function ConstructionScene({
             w.skinMat.color.set(remote.appearance.skinColor);
             setWorkerRigGear(w, remote.appearance.gear);
           }
+          setWorkerRigGender(w, remote.appearance?.gender ?? otherIdent?.gender ?? 'male');
 
           const prevX = w.group.position.x;
           const prevZ = w.group.position.z;

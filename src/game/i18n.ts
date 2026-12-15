@@ -1,5 +1,6 @@
 import type {
   AccommodationType,
+  CharacterGender,
   CrewRoleId,
   Language,
   WorkerGear,
@@ -38,6 +39,7 @@ export const UI_COPY: Record<
     pledgeLabel: string;
     signContractBtn: string;
     lockerTitle: string;
+    characterGenderLabel: string;
     dragRotateHint: string;
     hardhatLabel: string;
     vestLabel: string;
@@ -64,6 +66,7 @@ export const UI_COPY: Record<
     crewRoleTitles: Record<CrewRoleId, string>;
     accommodations: Record<AccommodationType, string>;
     gearNames: Record<WorkerGear, string>;
+    characterGenders: Record<CharacterGender, string>;
     zones: {
       locker: string;
       contract: string;
@@ -102,6 +105,7 @@ export const UI_COPY: Record<
     pledgeLabel: 'I agree to treat everyone fairly and safely',
     signContractBtn: 'Confirm Plan',
     lockerTitle: 'Customize Minifigure',
+    characterGenderLabel: 'Character',
     dragRotateHint: 'Drag to turn',
     hardhatLabel: 'Helmet',
     vestLabel: 'Torso',
@@ -147,6 +151,10 @@ export const UI_COPY: Record<
       earmuffs: 'Headphones',
       toolbelt: 'Tool Belt',
     },
+    characterGenders: {
+      male: 'Male',
+      female: 'Female',
+    },
     zones: {
       locker: 'Customize Figure',
       contract: 'Open Team Plan',
@@ -184,6 +192,7 @@ export const UI_COPY: Record<
     pledgeLabel: 'أتعهد بمعاملة الجميع بعدل واحترام',
     signContractBtn: 'تأكيد الخطة',
     lockerTitle: 'تعديل المجسم',
+    characterGenderLabel: 'الشخصية',
     dragRotateHint: 'اسحب للتدوير',
     hardhatLabel: 'الخوذة',
     vestLabel: 'السترة',
@@ -228,6 +237,10 @@ export const UI_COPY: Record<
       glasses: 'نظارة',
       earmuffs: 'سماعات أذن',
       toolbelt: 'حزام أدوات',
+    },
+    characterGenders: {
+      male: 'ذكر',
+      female: 'أنثى',
     },
     zones: {
       locker: 'تعديل الشكل',

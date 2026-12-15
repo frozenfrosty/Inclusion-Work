@@ -29,6 +29,7 @@ export const ROLE_COLORS: Record<CrewRoleId, { bg: string; text: string }> = {
 export const CREW_IDENTITIES: CrewIdentity[] = [
   {
     id: 'maya',
+    gender: 'female',
     name: 'Team Leader',
     storyTitle: 'Team Leader',
     roleColor: ROLE_COLORS.maya.bg,
@@ -39,6 +40,7 @@ export const CREW_IDENTITIES: CrewIdentity[] = [
   },
   {
     id: 'devon',
+    gender: 'male',
     name: 'Tools & Access',
     storyTitle: 'Tools & Access',
     roleColor: ROLE_COLORS.devon.bg,
@@ -49,6 +51,7 @@ export const CREW_IDENTITIES: CrewIdentity[] = [
   },
   {
     id: 'tariq',
+    gender: 'male',
     name: 'Heavy Lifting',
     storyTitle: 'Heavy Lifting',
     roleColor: ROLE_COLORS.tariq.bg,
@@ -59,6 +62,7 @@ export const CREW_IDENTITIES: CrewIdentity[] = [
   },
   {
     id: 'elena',
+    gender: 'female',
     name: 'New Learner',
     storyTitle: 'New Learner',
     roleColor: ROLE_COLORS.elena.bg,
@@ -134,6 +138,7 @@ export function getIdentityById(id: CrewRoleId): CrewIdentity {
 export function getDefaultAppearance(id: CrewRoleId): WorkerAppearance {
   const ident = getIdentityById(id);
   return {
+    gender: ident.gender,
     helmetColor: ident.helmetColor,
     vestColor: ident.vestColor,
     skinColor: ident.skinColor,
@@ -672,7 +677,9 @@ export function pickAvailableCrewRole(takenRoles: CrewRoleId[]): CrewRoleId {
 }
 
 export function resolveTeamVotes(
-  players: Pick<RoomPlayer, 'uid' | 'selectedVote'>[],
+  players: Pick<RoomPlayer, 'uid' | 'selectedVote' | 'voteStepIndex' | 'voteRound'>[],
+  stepIndex: number,
+  voteRound: number,
   hostId?: string
 ): {
   votedCount: number;
@@ -685,7 +692,7 @@ export function resolveTeamVotes(
   let votedCount = 0;
 
   for (const p of players) {
-    if (p.selectedVote) {
+    if (p.selectedVote && p.voteStepIndex === stepIndex && p.voteRound === voteRound) {
       counts[p.selectedVote] += 1;
       votedCount += 1;
     }
@@ -701,7 +708,13 @@ export function resolveTeamVotes(
 
   let winningChoice: ChoiceTag = tied[0];
   if (tied.length > 1 && hostId) {
-    const hostVote = players.find((p) => p.uid === hostId)?.selectedVote;
+    const host = players.find(
+      (p) =>
+        p.uid === hostId &&
+        p.voteStepIndex === stepIndex &&
+        p.voteRound === voteRound
+    );
+    const hostVote = host?.selectedVote;
     if (hostVote && tied.includes(hostVote)) {
       winningChoice = hostVote;
     }
